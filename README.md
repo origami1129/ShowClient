@@ -5,4 +5,5 @@ ShowClient
 
 無断転載などはやめてください。
 詳しくは　https://scratch.mit.edu/users/Show1129/
+
 最終更新12/17 11:07  
