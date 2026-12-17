@@ -1,0 +1,2071 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShowClient</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg-base: #090b10;
+  --bg-panel: rgba(18, 17, 29, 0.72);
+  --bg-panel-hover: rgba(28, 26, 44, 0.85);
+  --bg-card: #161824;
+  --bg-card-hover: #1d2030;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-active: rgba(167, 139, 250, 0.6);
+  --accent: #8b5cf6;
+  --accent-bright: #a78bfa;
+  --accent-soft: #c4b5fd;
+  --accent-glow: rgba(139, 92, 246, 0.28);
+  --off-band: #252836;
+  --text-primary: #f3f2f8;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+  font-family: Inter, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, system-ui, -apple-system, sans-serif;
+
+  /* 1.8.8 フォールバック用SVGアート（夕暮れの城と山脈） */
+  --fallback-188: url('./cover.webp');
+
+  /* 1.12.2 フォールバック用SVGアート（青空と雪山・森林） */
+  --fallback-1122: url('./world.webp');
+
+  /* 26.2 高精細SVGアート（紫霞のオーロラ・星空・浮遊島＆水晶の峰） */
+  --fallback-262: url('./night-city.webp');
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  user-select: none;
+}
+
+.screen {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  position: relative;
+  background-color: var(--bg-base);
+  background-clip: padding-box;
+  background-image:
+    radial-gradient(circle at 78% 28%, rgba(167, 139, 250, 0.12), transparent 52%),
+    linear-gradient(90deg, rgba(10, 9, 16, 0.94) 0%, rgba(10, 9, 16, 0.72) 42%, rgba(10, 9, 16, 0.18) 100%),
+    linear-gradient(0deg, #090b10 4%, rgba(10, 9, 16, 0.18) 62%),
+    url('./cover.webp'),
+    var(--fallback-188);
+  background-position: center center, center center, center center, 65% center, 65% center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transition: background-image 0.35s ease;
+}
+
+.screen[data-version="1.12.2"] {
+  background-image:
+    radial-gradient(circle at 78% 28%, rgba(167, 139, 250, 0.13), transparent 52%),
+    linear-gradient(90deg, rgba(10, 9, 16, 0.94) 0%, rgba(10, 9, 16, 0.70) 42%, rgba(10, 9, 16, 0.16) 100%),
+    linear-gradient(0deg, #090b10 4%, rgba(10, 9, 16, 0.18) 62%),
+    url('./world.webp'),
+    var(--fallback-1122);
+  background-position: center center, center center, center center, 60% center, 60% center;
+}
+
+
+.sidebar {
+  width: 72px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0;
+  background: rgba(12, 11, 20, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid var(--border-subtle);
+  z-index: 20;
+}
+
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #9b82f3 0%, #785ce6 100%);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(120, 92, 230, 0.32);
+  margin-bottom: 28px;
+}
+
+.brand-mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  align-items: center;
+}
+
+.nav-item {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.nav-item svg {
+  width: 20px;
+  height: 20px;
+}
+
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+}
+
+.nav-item.active {
+  background: rgba(167, 139, 250, 0.14);
+  border-color: rgba(167, 139, 250, 0.3);
+  color: var(--accent-soft);
+}
+
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  width: 4px;
+  height: 20px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent-bright);
+  box-shadow: 0 0 8px rgba(167, 139, 250, 0.6);
+}
+
+.nav-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.workspace {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 40px 34px;
+}
+
+.home-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand-name {
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.brand-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(167, 139, 250, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  color: var(--accent-soft);
+}
+
+.online-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(18, 17, 29, 0.72);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.online-mini-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.profile-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.profile-pill:hover {
+  background: var(--bg-panel-hover);
+  border-color: rgba(167, 139, 250, 0.42);
+}
+
+.avatar-head {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #9b82f3, #7357df);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 12px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.profile-name {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.profile-status {
+  font-size: 11px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: clamp(28px, 6vh, 64px);
+  gap: 36px;
+}
+
+.hero {
+  max-width: 640px;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent-bright);
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-size: clamp(44px, 5.5vw, 68px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin: 0 0 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #d8d4e8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.description {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 210px;
+  height: 50px;
+  padding: 0 28px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #957bf5 0%, #7558e6 100%);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  box-shadow: 0 8px 22px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.launch:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 10px 26px rgba(139, 92, 246, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: translateY(-1px);
+}
+
+.launch:active {
+  transform: translateY(0);
+}
+
+.launch svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.mod-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.32);
+  background: var(--bg-panel);
+  backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mod-open-btn:hover {
+  background: rgba(167, 139, 250, 0.16);
+  border-color: var(--accent-bright);
+}
+
+.mod-open-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(167, 139, 250, 0.22);
+  color: var(--accent-soft);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.versions-section {
+  width: 100%;
+}
+
+.versions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.versions-title {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin: 0;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 184px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  padding: 18px 20px;
+  text-align: left;
+  font: inherit;
+  color: var(--text-primary);
+  cursor: pointer;
+  background-color: #0c0b14;
+  background-clip: padding-box;
+  background-image:
+    linear-gradient(90deg, rgba(7, 8, 15, 0.68) 0%, rgba(7, 8, 15, 0.25) 43%, rgba(7, 8, 15, 0.06) 100%),
+    linear-gradient(0deg, rgba(7, 8, 15, 0.76) 0%, rgba(7, 8, 15, 0.22) 48%, rgba(7, 8, 15, 0.04) 100%),
+    radial-gradient(circle at 78% 24%, rgba(167, 139, 250, 0.18), transparent 48%),
+    url('./cover.webp'),
+    var(--fallback-188);
+  background-position: center center, center center, center center, 70% 48%, 70% center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 8px 24px rgba(0,0,0,0.20);
+  transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, background-position 0.35s ease;
+}
+
+.card[data-version="1.12.2"] {
+  background-image:
+    linear-gradient(90deg, rgba(7, 8, 15, 0.68) 0%, rgba(7, 8, 15, 0.25) 43%, rgba(7, 8, 15, 0.06) 100%),
+    linear-gradient(0deg, rgba(7, 8, 15, 0.76) 0%, rgba(7, 8, 15, 0.22) 48%, rgba(7, 8, 15, 0.04) 100%),
+    radial-gradient(circle at 78% 24%, rgba(167, 139, 250, 0.18), transparent 48%),
+    url('./world.webp'),
+    var(--fallback-1122);
+  background-position: center center, center center, center center, 68% 48%, 68% center;
+}
+
+
+.card:hover {
+  transform: translateY(-3px) scale(1.008);
+  border-color: rgba(196, 181, 253, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 14px 34px rgba(0,0,0,0.34), 0 0 22px rgba(139,92,246,0.12);
+  background-position: center center, center center, center center, 73% 48%, 73% center;
+}
+
+.card[aria-pressed="true"] {
+  border-color: var(--accent-bright);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 0 0 1px var(--accent-bright), 0 12px 30px rgba(139, 92, 246, 0.28), 0 0 28px rgba(139,92,246,0.16);
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.card-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(12, 12, 24, 0.62);
+  backdrop-filter: blur(12px) saturate(1.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-secondary);
+}
+
+.card[aria-pressed="true"] .card-tag {
+  background: rgba(167, 139, 250, 0.2);
+  border-color: rgba(167, 139, 250, 0.4);
+  color: #fff;
+}
+
+.card-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: transparent;
+  transition: all 0.2s ease;
+}
+
+.card[aria-pressed="true"] .card-check {
+  background: var(--accent);
+  color: #fff;
+}
+
+.card-bottom strong {
+  display: block;
+  font-size: clamp(24px, 2.6vw, 30px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.card-bottom small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.sub-view {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+  background: rgba(11, 13, 21, 0.94);
+  backdrop-filter: blur(16px);
+  margin: -22px -40px -34px;
+  padding: 22px 32px 34px;
+  min-height: 100%;
+}
+
+.sub-view.active {
+  display: flex;
+}
+
+.mods-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.mods-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon-back-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.icon-back-btn:hover {
+  color: var(--text-primary);
+  border-color: rgba(167, 139, 250, 0.4);
+}
+
+.mods-heading {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.mods-search-wrap {
+  position: relative;
+  width: 240px;
+  max-width: 100%;
+}
+
+.mods-search-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 12px 0 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.mods-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.mods-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.category-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cat-chip:hover {
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.cat-chip.active {
+  background: linear-gradient(135deg, #957bf5 0%, #7558e6 100%);
+  border-color: transparent;
+  color: #fff;
+}
+
+.mod-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mod-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mod-tile:hover {
+  transform: translateY(-2px);
+  background: var(--bg-card-hover);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.mod-tile.enabled {
+  border-color: rgba(167, 139, 250, 0.5);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.mod-tile-body {
+  position: relative;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+}
+
+.mod-tile-icon {
+  width: 36px;
+  height: 36px;
+  color: #f3f2f8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mod-tile-icon svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.8;
+}
+
+.mod-tile-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mod-tile-gear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 13, 20, 0.72);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.mod-tile-gear:hover {
+  color: #fff;
+  border-color: var(--accent-bright);
+  background: rgba(139, 92, 246, 0.35);
+}
+
+.mod-tile-gear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mod-tile-footer {
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+  color: #fff;
+  background: var(--off-band);
+  transition: background 0.16s ease;
+}
+
+.mod-tile.enabled .mod-tile-footer {
+  background: linear-gradient(90deg, #957bf5 0%, #7558e6 100%);
+}
+
+/* オンラインプレイヤーチャット（省容量・bot/ダミーなし） */
+.chat-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 14px;
+  max-width: 840px;
+  width: 100%;
+}
+
+.online-roster {
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.online-roster-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+}
+
+.roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.roster-item {
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: #10121c;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.roster-item.active {
+  background: rgba(167, 139, 250, 0.2);
+  border-color: rgba(167, 139, 250, 0.45);
+}
+
+.roster-tag {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.chat-panel {
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.chat-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.chat-clear-btn {
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 7px;
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.chat-clear-btn:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.chat-feed {
+  height: 290px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #0b0d14;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.chat-empty {
+  margin: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.chat-line {
+  font-size: 12.5px;
+  line-height: 1.4;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #141724;
+  word-break: break-word;
+}
+
+.chat-line-head {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-input {
+  flex: 1;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: #0c0e18;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.chat-send {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 0;
+  background: linear-gradient(135deg, #957bf5 0%, #7558e6 100%);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+
+/* OneClient-inspired chat refresh */
+.chat-layout {
+  grid-template-columns: 218px minmax(0, 1fr);
+  gap: 16px;
+  max-width: 980px;
+  align-items: stretch;
+}
+.online-roster {
+  border-radius: 16px;
+  border: 1px solid rgba(167,139,250,.16);
+  background: linear-gradient(180deg, rgba(25,27,43,.96), rgba(15,17,29,.96));
+  padding: 15px 11px;
+  gap: 12px;
+}
+.online-roster-title {
+  padding: 2px 8px 9px;
+  font-size: 10px;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: #9b9db3;
+}
+.roster-list { gap: 5px; }
+.roster-item {
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #dfe0ec;
+  transition: background .16s ease, border-color .16s ease;
+}
+.roster-item:hover { background: rgba(255,255,255,.045); }
+.roster-item.active {
+  background: rgba(145,117,244,.14);
+  border-color: rgba(165,143,255,.25);
+  color: #fff;
+}
+.roster-tag { color: #8d90a8; }
+.chat-panel {
+  min-width: 0;
+  min-height: 470px;
+  border-radius: 16px;
+  border: 1px solid rgba(167,139,250,.17);
+  background: linear-gradient(180deg, rgba(24,26,42,.98), rgba(15,17,29,.98));
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(0,0,0,.18);
+}
+.chat-head {
+  min-height: 58px;
+  padding: 0 18px;
+  border-bottom: 1px solid rgba(255,255,255,.065);
+  color: #f2f1fa;
+  font-size: 13px;
+  font-weight: 750;
+}
+.chat-meta { color: #898ba2; font-size: 10px; }
+.chat-clear-btn {
+  border-radius: 8px;
+  padding: 5px 10px;
+  background: rgba(255,255,255,.035);
+  border-color: rgba(255,255,255,.09);
+}
+.chat-feed {
+  flex: 1;
+  height: 340px;
+  min-height: 280px;
+  padding: 18px;
+  gap: 11px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(119,91,210,.07), transparent 58%), #10121e;
+  border: 0;
+  border-radius: 0;
+}
+.chat-empty {
+  max-width: 280px;
+  padding: 18px 22px;
+  border: 1px dashed rgba(167,139,250,.22);
+  border-radius: 14px;
+  color: #999bb0;
+  background: rgba(255,255,255,.018);
+}
+.chat-line {
+  position: relative;
+  width: fit-content;
+  max-width: min(82%, 560px);
+  padding: 10px 13px 11px;
+  border-radius: 5px 14px 14px 14px;
+  background: #202337;
+  border: 1px solid rgba(255,255,255,.055);
+  color: #f0eff8;
+  font-size: 13px;
+  line-height: 1.55;
+  box-shadow: 0 3px 10px rgba(0,0,0,.12);
+}
+.chat-line.self {
+  align-self: flex-end;
+  border-radius: 14px 5px 14px 14px;
+  background: linear-gradient(135deg, rgba(111,82,203,.92), rgba(82,66,157,.92));
+  border-color: rgba(191,174,255,.18);
+}
+.chat-line-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+  color: #b9b5d5;
+  font-size: 10px;
+  font-weight: 750;
+}
+.chat-line.self .chat-line-head { color: #e0d9ff; }
+.chat-form {
+  padding: 13px 15px;
+  gap: 9px;
+  border-top: 1px solid rgba(255,255,255,.065);
+  background: rgba(18,20,33,.98);
+}
+.chat-input {
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(255,255,255,.09);
+  background: #0d0f1a;
+  font-size: 13px;
+  outline: none;
+}
+.chat-input:focus { border-color: rgba(167,139,250,.58); box-shadow: 0 0 0 3px rgba(145,117,244,.1); }
+.chat-send {
+  height: 42px;
+  min-width: 76px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #9b83fa, #7659e6);
+  box-shadow: 0 5px 15px rgba(113,83,221,.22);
+}
+@media (max-width: 720px) {
+  .chat-layout { grid-template-columns: 1fr; }
+  .online-roster { min-height: auto; }
+  .roster-list { flex-direction: row; overflow-x: auto; }
+  .roster-item { min-width: 118px; }
+  .chat-panel { min-height: 420px; }
+  .chat-feed { height: 300px; }
+}
+
+/* モーダル共通 */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 5, 10, 0.7);
+  backdrop-filter: blur(4px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-card {
+  width: min(400px, 100%);
+  border-radius: 14px;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  background: #131522;
+  padding: 20px 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.modal-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.modal-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.modal-field label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.modal-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  background: #0c0e18;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.modal-row select,
+.modal-row input[type="range"] {
+  accent-color: var(--accent-bright);
+}
+
+.modal-row select {
+  background: #0c0e18;
+  color: var(--text-primary);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+.modal-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.modal-sub-btn {
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modal-done {
+  padding: 9px 18px;
+  border-radius: 9px;
+  border: 0;
+  background: linear-gradient(135deg, #957bf5 0%, #7558e6 100%);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1050px) {
+  .mod-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .screen {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    height: 64px;
+    flex-direction: row;
+    padding: 0 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .brand-mark {
+    margin-bottom: 0;
+    margin-right: 16px;
+    width: 36px;
+    height: 36px;
+  }
+  .side-nav {
+    flex-direction: row;
+    width: auto;
+  }
+  .nav-item.active::before {
+    display: none;
+  }
+  .sidebar-bottom {
+    margin-top: 0;
+    margin-left: auto;
+    flex-direction: row;
+  }
+  .workspace {
+    padding: 20px;
+  }
+  .sub-view {
+    margin: -20px;
+    padding: 16px;
+  }
+  .chat-layout {
+    grid-template-columns: 1fr;
+  }
+  .mod-grid {
+    grid-template-columns: 1fr;
+  }
+  .controls {
+    flex-wrap: wrap;
+  }
+  .launch {
+    flex: 1;
+  }
+}
+
+/* Chat enhancements + player profile */
+.chat-tools{display:flex;align-items:center;gap:7px;padding:0 14px 10px;background:rgba(18,20,33,.98)}
+.chat-tool-btn{height:30px;padding:0 10px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:#171a2a;color:#dcd8f5;cursor:pointer;font:inherit;font-size:12px}
+.chat-tool-btn:hover{border-color:#9b83fa;background:#242039}
+.emoji-tray{display:none;flex-wrap:wrap;gap:5px;padding:8px 14px;background:#151727;border-top:1px solid rgba(255,255,255,.06)}
+.emoji-tray.open{display:flex}
+.emoji-choice{border:0;background:transparent;border-radius:6px;padding:5px;font-size:19px;cursor:pointer}
+.emoji-choice:hover{background:rgba(255,255,255,.1)}
+.chat-line{max-width:82%;padding:9px 12px;border:1px solid rgba(255,255,255,.055)}
+.chat-line:not(.self){align-self:flex-start;border-radius:5px 14px 14px 14px}
+.chat-line .chat-avatar{display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;border-radius:6px;margin-right:6px;background:rgba(255,255,255,.12);font-size:12px;vertical-align:middle}
+.chat-mention{color:#e4d8ff;background:rgba(151,123,245,.2);border-radius:4px;padding:0 3px;font-weight:800}
+.profile-avatar-preview{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#9b82f3,#7357df);font-size:22px;margin:4px 0 10px}
+.avatar-options{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0 14px}
+.avatar-head img,.profile-avatar-preview img,.chat-avatar img,.roster-avatar-img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.avatar-head,.profile-avatar-preview{overflow:hidden}
+.chat-avatar{overflow:hidden}
+.roster-avatar-img{width:22px;height:22px;display:inline-block;vertical-align:middle;margin-right:6px;border-radius:6px}
+
+.profile-notify-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 2px;color:#d7d4e7;font-size:12px}
+@media(max-width:640px){.chat-line{max-width:94%}.chat-tools{flex-wrap:wrap}}
+
+
+.screen[data-version="26.2"] {
+  background-image:
+    radial-gradient(circle at 78% 25%, rgba(167,139,250,.10), transparent 48%),
+    linear-gradient(90deg, rgba(10,9,16,.88) 0%, rgba(10,9,16,.52) 43%, rgba(10,9,16,.10) 100%),
+    linear-gradient(0deg,#090b10 4%,rgba(10,9,16,.08) 65%),
+    url('./26.2-voxel-night.webp');
+  background-position:center,center,center,center;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+.card[data-version="26.2"] {
+  background-image:
+    linear-gradient(90deg,rgba(7,8,15,.60) 0%,rgba(7,8,15,.20) 55%,rgba(7,8,15,.06) 100%),
+    linear-gradient(0deg,rgba(7,8,15,.70) 0%,rgba(7,8,15,.12) 58%,rgba(7,8,15,.02) 100%),
+    url('./26.2-voxel-night.webp');
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+
+</style>
+</head>
+<body>
+<div class="screen" data-version="1.8.8">
+  <!-- 左サイドバー -->
+  <aside class="sidebar" aria-label="ランチャーメニュー">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g transform="rotate(45 12 12)" fill="currentColor">
+          <rect x="11" y="9" width="2" height="11" rx="1"/>
+          <rect x="8" y="3" width="8" height="7" rx="1"/>
+          <path d="M12 0 14 3h-4zM5 6l3-2v4zM19 6l-3-2v4z"/>
+          <rect x="9.5" y="19" width="5" height="2" rx="1"/>
+        </g>
+      </svg>
+    </div>
+    <nav class="side-nav" aria-label="メインナビゲーション">
+      <button type="button" class="nav-item active" id="nav-home" aria-current="page" title="ホーム">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </button>
+      <button type="button" class="nav-item" id="nav-mods" title="MOD設定">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="nav-badge" id="sidebar-mod-badge">2</span>
+      </button>
+      <button type="button" class="nav-item" id="nav-chat" title="チャット">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      </button>
+    </nav>
+    <div class="sidebar-bottom">
+      <a class="nav-item" href="#mode-legend" id="nav-settings" title="パフォーマンス設定">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <!-- 右側メインワークスペース -->
+  <div class="workspace">
+    <!-- ホーム画面 -->
+    <div class="home-view" id="home-view">
+      <header>
+        <div class="brand-title-group">
+          <span class="brand-name">SHOWCLIENT</span>
+          <span class="brand-badge">WEB ランチャー</span>
+          <span class="online-mini" title="同一ブラウザで開いているアクティブなクライアント数">
+            <span class="online-mini-dot"></span>
+            <span id="online-count">1人オンライン</span>
+          </span>
+        </div>
+        <button type="button" class="profile-pill" id="profile-btn" title="クリックしてプレイヤー名を変更">
+          <div class="avatar-head" id="profile-avatar" aria-hidden="true">G</div>
+          <div class="profile-info">
+            <span class="profile-name" id="profile-name-label">Guest</span>
+            <span class="profile-status"><span class="status-dot"></span>名前を変更</span>
+          </div>
+        </button>
+      </header>
+
+      <main>
+        <section class="hero" aria-labelledby="version-title">
+          <div class="kicker">自由な冒険をもっと自由に</div>
+          <h1 id="version-title">1.8.8</h1>
+          <p class="description" id="version-description">PixelClient · Eaglercraft 1.8.8</p>
+
+          <div class="controls">
+            <a class="launch" id="launch" href="?v=1.8.8">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span id="launch-text">1.8.8 をプレイ</span>
+            </a>
+            <button type="button" class="mod-open-btn" id="open-mods-hero">
+              <span>MOD設定</span>
+              <span class="mod-open-count" id="hero-mod-count">2個有効</span>
+            </button>
+            <button type="button" class="mod-open-btn" id="open-chat-hero">
+              <span>チャット</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="versions-section" aria-labelledby="versions-title">
+          <div class="versions-header">
+            <h2 class="versions-title" id="versions-title">バージョンを選択</h2>
+          </div>
+          <div class="cards">
+            <button type="button" class="card" data-version="1.8.8" aria-pressed="true">
+              <div class="card-top">
+                <span class="card-tag">PvP / クラシック</span>
+                <span class="card-check" aria-hidden="true">✓</span>
+              </div>
+              <div class="card-bottom">
+                <strong>1.8.8</strong>
+                <small>PixelClient · Eaglercraft</small>
+              </div>
+            </button>
+
+            <button type="button" class="card" data-version="1.12.2" aria-pressed="false">
+              <div class="card-top">
+                <span class="card-tag">WASM エンジン</span>
+                <span class="card-check" aria-hidden="true">✓</span>
+              </div>
+              <div class="card-bottom">
+                <strong>1.12.2</strong>
+                <small>Eaglercraft · WASM</small>
+              </div>
+            </button>
+
+            <button type="button" class="card" data-version="26.2" aria-pressed="false">
+              <div class="card-top">
+                <span class="card-tag">最新バージョン</span>
+                <span class="card-check" aria-hidden="true">✓</span>
+              </div>
+              <div class="card-bottom">
+                <strong>26.2</strong>
+                <small>Eaglercraft · 0.6</small>
+              </div>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- OneClient風 MODグリッド画面 -->
+    <section class="sub-view" id="mods-view" aria-label="MOD一覧">
+      <div class="mods-topbar">
+        <div class="mods-breadcrumb">
+          <button type="button" class="icon-back-btn" id="mods-back-btn" title="ホームに戻る">←</button>
+          <h2 class="mods-heading">MOD</h2>
+        </div>
+        <div class="mods-search-wrap">
+          <svg class="mods-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" class="mods-search-input" id="mod-search" placeholder="MODを検索...">
+        </div>
+      </div>
+
+      <div class="category-bar" role="tablist" aria-label="MODカテゴリー">
+        <button type="button" class="cat-chip active" data-cat="all">すべて</button>
+        <button type="button" class="cat-chip" data-cat="performance">パフォーマンス</button>
+        <button type="button" class="cat-chip" data-cat="hud">HUD</button>
+        <button type="button" class="cat-chip" data-cat="visuals">ビジュアル</button>
+        <button type="button" class="cat-chip" data-cat="utility">ユーティリティ</button>
+      </div>
+
+      <div class="mod-grid" id="mod-grid"></div>
+    </section>
+
+    <!-- オンラインプレイヤーチャット画面（bot・ダミーなし） -->
+    <section class="sub-view" id="chat-view" aria-label="チャット">
+      <div class="mods-topbar">
+        <div class="mods-breadcrumb">
+          <button type="button" class="icon-back-btn" id="chat-back-btn" title="ホームに戻る">←</button>
+          <h2 class="mods-heading">チャット</h2>
+        </div>
+      </div>
+
+      <section id="chat-auth-panel" style="max-width:440px;margin:34px auto;padding:24px;border:1px solid rgba(167,139,250,.25);border-radius:16px;background:rgba(18,17,29,.88);width:100%;">
+        <h3 style="margin:0 0 8px">ShowClient アカウント</h3>
+        <p style="margin:0 0 18px;color:var(--text-secondary);font-size:12px;line-height:1.6">ユーザー名とパスワードでログインすると、別の端末からも同じチャットを利用できます。</p>
+        <label for="chat-auth-username" style="display:block;font-size:12px;margin-bottom:6px">ユーザー名</label>
+        <input id="chat-auth-username" class="modal-input" maxlength="16" autocomplete="username" placeholder="3〜16文字の英数字・_">
+        <label for="chat-auth-password" style="display:block;font-size:12px;margin:12px 0 6px">パスワード</label>
+        <input id="chat-auth-password" class="modal-input" type="password" autocomplete="current-password" placeholder="8文字以上">
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+          <button type="button" class="modal-done" id="chat-login-btn">ログイン</button>
+          <button type="button" class="modal-sub-btn" id="chat-signup-btn">新規登録</button>
+        </div>
+        <p id="chat-auth-status" role="status" style="font-size:12px;color:var(--text-secondary);line-height:1.5;margin:12px 0 0">アカウントを作成するか、ログインしてください。</p>
+      </section>
+
+      <div class="chat-layout" id="chat-main-layout" style="display:none">
+        <aside class="online-roster" aria-label="オンラインプレイヤー">
+          <div class="online-roster-title">オンラインプレイヤー</div>
+          <div class="roster-list" id="roster-list"></div>
+        </aside>
+
+        <div class="chat-panel">
+          <div class="chat-head">
+            <span id="chat-room-label">全体（オンラインプレイヤー）</span>
+            <div class="chat-meta">
+              <span id="chat-mem-info">0/40件</span>
+              <button type="button" class="chat-clear-btn" id="chat-logout-btn">ログアウト</button>
+            </div>
+          </div>
+
+          <div class="chat-feed" id="chat-feed" aria-live="polite"></div>
+          <div id="chat-typing" style="min-height:18px;padding:0 14px;color:#a78bfa;font-size:11px"></div>
+
+          <div class="emoji-tray" id="emoji-tray" aria-label="絵文字"></div>
+          <form class="chat-form" id="chat-form">
+            <button type="button" class="chat-tool-btn" id="emoji-toggle" title="絵文字">☺</button>
+            <input type="text" class="chat-input" id="chat-input" maxlength="120" placeholder="メッセージを入力（@でメンション）..." autocomplete="off" list="chat-mentions">
+            <datalist id="chat-mentions"></datalist>
+            <button type="submit" class="chat-send">送信</button>
+          </form>
+          <div class="chat-tools"><button type="button" class="chat-tool-btn" id="chat-notify-toggle">通知：OFF</button><span style="font-size:10px;color:#85879d">全端末共通・最新40件を表示</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- プレイヤー名変更モーダル -->
+<div class="modal-backdrop" id="player-modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="player-modal-title">
+    <div class="modal-head">
+      <h3 id="player-modal-title">プレイヤー名を設定</h3>
+      <button type="button" class="modal-close" id="player-modal-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-field">
+      <label for="player-name-input">ゲーム内で使う名前</label>
+      <input type="text" class="modal-input" id="player-name-input" maxlength="16" placeholder="Guest">
+      <label>アバター画像URL（任意）</label>
+      <div class="profile-avatar-preview" id="profile-avatar-preview">G</div>
+      <input type="url" class="modal-input" id="avatar-url-input" placeholder="https://example.com/avatar.png" inputmode="url">
+      <p style="font-size:10px;color:var(--text-muted);margin:5px 0 0">画像URLを入力するとアバターに設定されます。空欄ならプレイヤー名の頭文字を表示します。</p>
+      <label class="profile-notify-row"><span>メンション通知</span><input type="checkbox" id="profile-notify-check"></label>
+      <p style="font-size:10px;color:var(--text-muted);margin:5px 0 0">通知はブラウザが対応している場合に利用できます。</p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modal-sub-btn" id="player-reset-btn">Guestに戻す</button>
+      <button type="button" class="modal-done" id="player-save-btn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOD詳細オプションモーダル -->
+<div class="modal-backdrop" id="mod-modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h3 id="modal-title">MOD設定</h3>
+      <button type="button" class="modal-close" id="modal-close" aria-label="閉じる">×</button>
+    </div>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button type="button" class="modal-done" id="modal-done">完了</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const STORAGE_KEY = 'showclient_one_mods_v4';
+const PRESENCE_KEY = 'showclient_presence_v1';
+const CHAT_KEY = 'showclient_chat_v1';
+const TAB_ID = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+const PRESENCE_TTL_MS = 9000;
+const MAX_MSGS = 40;
+const MAX_MSG_LEN = 120;
+
+const versions = {
+  '1.8.8': { title: 'PixelClient · Eaglercraft 1.8.8', file: './pixel-1.8.8.html' },
+  '1.12.2': { title: 'Eaglercraft 1.12.2 · WASM', file: './eagler-1.12.2.html' },
+  '26.2': { title: 'Eaglercraft 26.2 · 0.6', file: './eaglercraft-26.2-0.6.html' }
+};
+const modCatalog = [
+  { id: 'fps', name: '軽量起動', sub: '描画解像度を下げて負荷を軽減', cat: 'performance', icon: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>' }
+];
+
+const defaultState = {
+  playerName: 'Guest',
+  avatar: '',
+  chatNotify: false,
+  enabled: { fps: false },
+  options: {}
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(defaultState);
+    const parsed = JSON.parse(raw);
+    return {
+      playerName: (parsed.playerName && String(parsed.playerName).trim()) || 'Guest',
+      avatar: safeAvatarUrl(parsed.avatar),
+      chatNotify: Boolean(parsed.chatNotify),
+      enabled: { ...defaultState.enabled, ...(parsed.enabled || {}) },
+      options: { ...defaultState.options, ...(parsed.options || {}) }
+    };
+  } catch (e) {
+    return structuredClone(defaultState);
+  }
+}
+
+function saveState(s) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+}
+
+let state = loadState();
+let activeCat = 'all';
+let searchQuery = '';
+let selectedChannel = 'all'; // 'all' または 相手の tabId
+let selectedVersion = '1.8.8';
+
+const homeView = document.querySelector('#home-view');
+const modsView = document.querySelector('#mods-view');
+const chatView = document.querySelector('#chat-view');
+const navHome = document.querySelector('#nav-home');
+const navMods = document.querySelector('#nav-mods');
+const navChat = document.querySelector('#nav-chat');
+const openModsHero = document.querySelector('#open-mods-hero');
+const openChatHero = document.querySelector('#open-chat-hero');
+const modsBackBtn = document.querySelector('#mods-back-btn');
+const chatBackBtn = document.querySelector('#chat-back-btn');
+const modGrid = document.querySelector('#mod-grid');
+const modSearch = document.querySelector('#mod-search');
+const catChips = document.querySelectorAll('.cat-chip');
+const sidebarModBadge = document.querySelector('#sidebar-mod-badge');
+const heroModCount = document.querySelector('#hero-mod-count');
+const onlineCountEl = document.querySelector('#online-count');
+
+const rosterList = document.querySelector('#roster-list');
+const chatRoomLabel = document.querySelector('#chat-room-label');
+const chatMemInfo = document.querySelector('#chat-mem-info');
+const chatFeed = document.querySelector('#chat-feed');
+const chatForm = document.querySelector('#chat-form');
+const chatInput = document.querySelector('#chat-input');
+const emojiTray = document.querySelector('#emoji-tray');
+const emojiToggle = document.querySelector('#emoji-toggle');
+const notifyToggle = document.querySelector('#chat-notify-toggle');
+const mentionList = document.querySelector('#chat-mentions');
+const avatarPreview = document.querySelector('#profile-avatar-preview');
+const avatarUrlInput = document.querySelector('#avatar-url-input');
+const notifyCheck = document.querySelector('#profile-notify-check');
+
+const profileBtn = document.querySelector('#profile-btn');
+const profileAvatar = document.querySelector('#profile-avatar');
+const profileNameLabel = document.querySelector('#profile-name-label');
+const playerModal = document.querySelector('#player-modal');
+const playerModalClose = document.querySelector('#player-modal-close');
+const playerNameInput = document.querySelector('#player-name-input');
+const playerResetBtn = document.querySelector('#player-reset-btn');
+const playerSaveBtn = document.querySelector('#player-save-btn');
+playerNameInput.addEventListener('input',()=>{ if(!safeAvatarUrl(avatarUrlInput.value)) avatarPreview.textContent=(playerNameInput.value.trim().charAt(0)||'G').toUpperCase(); });
+
+const title = document.querySelector('#version-title');
+const description = document.querySelector('#version-description');
+const launch = document.querySelector('#launch');
+const launchText = document.querySelector('#launch-text');
+const buttons = document.querySelectorAll('.card');
+
+const modModal = document.querySelector('#mod-modal');
+const modalTitle = document.querySelector('#modal-title');
+const modalBody = document.querySelector('#modal-body');
+const modalClose = document.querySelector('#modal-close');
+const modalDone = document.querySelector('#modal-done');
+
+// Supabase global chat: all users share one room.
+const SUPABASE_URL = 'https://xxprskkglwljalvfpyjz.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_dU8yjS5AaHo31BcjOhwk_A_E0ebGpNm';
+const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let currentUser = null;
+let currentProfile = null;
+let chatChannel = null;
+let globalMessages = [];
+let typingUsers = new Map();
+let typingTimer = null;
+let lastTypingSent = 0;
+const authPanel = document.querySelector('#chat-auth-panel');
+const chatMainLayout = document.querySelector('#chat-main-layout');
+const authUsername = document.querySelector('#chat-auth-username');
+const authPassword = document.querySelector('#chat-auth-password');
+const authStatus = document.querySelector('#chat-auth-status');
+const loginBtn = document.querySelector('#chat-login-btn');
+const signupBtn = document.querySelector('#chat-signup-btn');
+const logoutBtn = document.querySelector('#chat-logout-btn');
+const typingLabel = document.querySelector('#chat-typing');
+
+function readPresenceMap() { return {}; }
+function writeHeartbeat() { return {}; }
+function renderRoster(activeMap) {
+  const entries = Object.entries(activeMap || {});
+  onlineCountEl.textContent = `${entries.length}人オンライン`;
+  rosterList.innerHTML = `<div class="roster-item active"><span>全体チャット</span><span class="roster-tag">${entries.length}</span></div>` + entries.map(([id, info]) => `<div class="roster-item"><span>${avatarMarkup(info.avatar, info.name, 'roster-avatar-img')}　${escapeHtml(info.name)}</span><span class="roster-tag">オンライン</span></div>`).join('');
+  mentionList.innerHTML = entries.map(([,v]) => `<option value="@${escapeHtml(v.name)}"></option>`).join('');
+}
+function syncPresence() { if (chatChannel) chatChannel.track({ user_id: currentUser?.id, name: currentProfile?.username || state.playerName, avatar: currentProfile?.avatar_url || state.avatar || '', online_at: new Date().toISOString() }).catch(()=>{}); }
+function getRoomKey() { return 'global'; }
+function loadRoomMessages() { return globalMessages; }
+function saveRoomMessages() {}
+function clearRoomMessages() {}
+function usernameEmail(name) { return `${name.toLowerCase()}@accounts.showclient.invalid`; }
+function setAuthStatus(message, isError=false) { authStatus.textContent = message; authStatus.style.color = isError ? '#fca5a5' : 'var(--text-secondary)'; }
+function validUsername(name) { return /^[A-Za-z0-9_]{3,16}$/.test(name); }
+async function handleSignup() {
+  if (!sb) return setAuthStatus('Supabaseライブラリを読み込めませんでした。', true);
+  const username = authUsername.value.trim(); const password = authPassword.value;
+  if (!validUsername(username)) return setAuthStatus('ユーザー名は半角英数字と_の3〜16文字にしてください。', true);
+  if (password.length < 8) return setAuthStatus('パスワードは8文字以上にしてください。', true);
+  signupBtn.disabled = loginBtn.disabled = true; setAuthStatus('アカウントを作成しています…');
+  try {
+    const { data, error } = await sb.auth.signUp({ email: usernameEmail(username), password });
+    if (error) throw error;
+    if (!data.session || !data.user) { setAuthStatus('登録は受け付けられました。Supabaseのメール確認をOFFにしてから、もう一度登録してください。', true); return; }
+    const { error: profileError } = await sb.from('chat_profiles').insert({ user_id: data.user.id, username, avatar_url: state.avatar || '' });
+    if (profileError) { await sb.auth.signOut(); throw profileError; }
+    currentUser = data.user; currentProfile = { username, avatar_url: state.avatar || '' }; state.playerName = username; saveState(state); syncPlayerUI(); await enterGlobalChat();
+    setAuthStatus('登録しました。');
+  } catch (e) { setAuthStatus(e.message || '登録に失敗しました。', true); }
+  finally { signupBtn.disabled = loginBtn.disabled = false; }
+}
+async function handleLogin() {
+  if (!sb) return setAuthStatus('Supabaseライブラリを読み込めませんでした。', true);
+  const username = authUsername.value.trim(); const password = authPassword.value;
+  if (!validUsername(username) || !password) return setAuthStatus('ユーザー名とパスワードを入力してください。', true);
+  signupBtn.disabled = loginBtn.disabled = true; setAuthStatus('ログインしています…');
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email: usernameEmail(username), password });
+    if (error) throw error;
+    const { data: profile, error: profileError } = await sb.from('chat_profiles').select('username,avatar_url').eq('user_id', data.user.id).single();
+    if (profileError) throw profileError;
+    currentUser = data.user; currentProfile = profile; state.playerName = profile.username; state.avatar = safeAvatarUrl(profile.avatar_url); saveState(state); syncPlayerUI(); await enterGlobalChat();
+    setAuthStatus('ログインしました。');
+  } catch (e) { setAuthStatus(e.message || 'ログインに失敗しました。', true); }
+  finally { signupBtn.disabled = loginBtn.disabled = false; }
+}
+async function enterGlobalChat() {
+  authPanel.style.display = 'none'; chatMainLayout.style.display = 'grid';
+  const { data, error } = await sb.from('chat_messages').select('id,user_id,username,content,created_at').order('created_at', { ascending: true }).limit(MAX_MSGS);
+  if (error) setAuthStatus('チャット履歴の取得に失敗しました：' + error.message, true);
+  globalMessages = data || []; renderChatFeed();
+  if (chatChannel) await sb.removeChannel(chatChannel);
+  chatChannel = sb.channel('showclient-global-chat', { config: { presence: { key: currentUser.id } } });
+  chatChannel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, payload => {
+    if (!globalMessages.some(m => m.id === payload.new.id)) globalMessages.push(payload.new);
+    globalMessages = globalMessages.slice(-MAX_MSGS); renderChatFeed(); maybeNotify(payload.new);
+  }).on('presence', { event: 'sync' }, () => {
+    const stateMap = chatChannel.presenceState(); const roster = {};
+    for (const [key, arr] of Object.entries(stateMap)) { const v = arr?.[0]; if (v?.name) roster[key] = { name: v.name, avatar: v.avatar || '' }; }
+    renderRoster(roster);
+  }).on('broadcast', { event: 'typing' }, ({ payload }) => {
+    if (payload?.user_id === currentUser.id) return;
+    if (payload?.typing) typingUsers.set(payload.user_id, payload.username); else typingUsers.delete(payload.user_id);
+    typingLabel.textContent = [...typingUsers.values()].map(n => `${n} が入力中`).join('、');
+  });
+  const { error: channelError } = await chatChannel.subscribe(async status => {
+    if (status === 'SUBSCRIBED') await syncPresence();
+  });
+}
+function maybeNotify(message) {
+  if (!state.chatNotify || message.user_id === currentUser?.id || !document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if ((message.content || '').toLowerCase().includes('@' + (currentProfile?.username || '').toLowerCase())) new Notification('ShowClient：メンション', { body: `${message.username}：${message.content}` });
+}
+function sendTyping() {
+  if (!chatChannel || !currentUser) return;
+  const now = Date.now(); if (now - lastTypingSent > 700) { lastTypingSent = now; chatChannel.send({ type: 'broadcast', event: 'typing', payload: { user_id: currentUser.id, username: currentProfile.username, typing: true } }); }
+  clearTimeout(typingTimer); typingTimer = setTimeout(() => chatChannel?.send({ type: 'broadcast', event: 'typing', payload: { user_id: currentUser?.id, username: currentProfile?.username, typing: false } }), 1800);
+}
+async function signOutChat() { if (chatChannel) await sb.removeChannel(chatChannel); chatChannel = null; await sb.auth.signOut(); currentUser = null; currentProfile = null; globalMessages = []; chatMainLayout.style.display = 'none'; authPanel.style.display = 'block'; typingLabel.textContent = ''; setAuthStatus('ログアウトしました。'); }
+loginBtn.addEventListener('click', handleLogin); signupBtn.addEventListener('click', handleSignup); logoutBtn.addEventListener('click', signOutChat);
+chatInput.addEventListener('input', sendTyping);
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function safeAvatarUrl(value) {
+  try {
+    const u = new URL(String(value || '').trim());
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+  } catch (e) { return ''; }
+}
+function avatarMarkup(url, name, className) {
+  const safeUrl = safeAvatarUrl(url);
+  if (safeUrl) return `<span class="${className}"><img src="${escapeHtml(safeUrl)}" alt="" referrerpolicy="no-referrer"></span>`;
+  const initial = escapeHtml((String(name || 'G').trim().charAt(0) || 'G').toUpperCase());
+  return `<span class="${className}">${initial}</span>`;
+}
+
+function nowTime() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function renderChatFeed() {
+  chatRoomLabel.textContent = '全体チャット';
+  const list = globalMessages.slice(-MAX_MSGS);
+  chatMemInfo.textContent = `${list.length}/${MAX_MSGS}件`;
+  if (!list.length) { chatFeed.innerHTML = '<div class="chat-empty">まだメッセージはありません。最初のメッセージを送ってみよう！</div>'; return; }
+  chatFeed.innerHTML = list.map(message => {
+    const sender = message.username || 'Guest';
+    const safeText = escapeHtml(message.content || '').replace(/(^|\s)@([\wぁ-んァ-ヶ一-龠_-]{1,16})/g, '$1<span class="chat-mention">@$2</span>');
+    const time = message.created_at ? new Date(message.created_at).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '';
+    const self = message.user_id === currentUser?.id;
+    return `<div class="chat-line${self ? ' self' : ''}"><div class="chat-line-head"><span class="chat-avatar">${escapeHtml(sender.charAt(0).toUpperCase())}</span><span>${escapeHtml(sender)}</span><span>· ${escapeHtml(time)}</span></div><div>${safeText}</div></div>`;
+  }).join('');
+  chatFeed.scrollTop = chatFeed.scrollHeight;
+}
+chatForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!currentUser || !currentProfile) return setAuthStatus('先にログインしてください。', true);
+  const content = chatInput.value.trim().slice(0, MAX_MSG_LEN); if (!content) return;
+  const { error } = await sb.from('chat_messages').insert({ user_id: currentUser.id, username: currentProfile.username, content });
+  if (error) { setAuthStatus('送信できませんでした：' + error.message, true); return; }
+  chatInput.value = ''; typingUsers.delete(currentUser.id); typingLabel.textContent = '';
+});
+window.addEventListener('storage', () => {});
+window.addEventListener('beforeunload', () => {
+  writeHeartbeat(true);
+});
+
+const CHAT_EMOJIS = ['😀','😄','😂','😊','😍','😎','😭','👍','👎','❤️','🔥','🎉','✨','⛏️','🧱','⚔️','🌍','💎'];
+emojiTray.innerHTML = CHAT_EMOJIS.map(e => `<button type="button" class="emoji-choice" data-emoji="${e}" aria-label="${e}">${e}</button>`).join('');
+emojiToggle.addEventListener('click', () => emojiTray.classList.toggle('open'));
+emojiTray.addEventListener('click', e => { const b=e.target.closest('[data-emoji]'); if(!b)return; const start=chatInput.selectionStart, end=chatInput.selectionEnd; chatInput.value=chatInput.value.slice(0,start)+b.dataset.emoji+chatInput.value.slice(end); chatInput.focus(); chatInput.setSelectionRange(start+b.dataset.emoji.length,start+b.dataset.emoji.length); });
+function refreshMentionChoices(){ const names=[]; if(chatChannel){ for(const arr of Object.values(chatChannel.presenceState())){ const v=arr?.[0]; if(v?.name) names.push(v.name); } } mentionList.innerHTML=names.map(n=>`<option value="@${escapeHtml(n)}"></option>`).join(''); }
+chatInput.addEventListener('input', refreshMentionChoices);
+function updateNotifyUI(){ notifyToggle.textContent = `通知：${state.chatNotify ? 'ON' : 'OFF'}`; notifyToggle.style.borderColor = state.chatNotify ? 'rgba(52,211,153,.5)' : ''; notifyCheck.checked = Boolean(state.chatNotify); }
+async function setChatNotify(enabled){ if(enabled && 'Notification' in window && Notification.permission === 'default'){ try { await Notification.requestPermission(); } catch(e) {} } state.chatNotify = Boolean(enabled) && ('Notification' in window) && Notification.permission === 'granted'; saveState(state); updateNotifyUI(); }
+notifyToggle.addEventListener('click',()=>setChatNotify(!state.chatNotify));
+notifyCheck.addEventListener('change',()=>setChatNotify(notifyCheck.checked));
+avatarUrlInput.addEventListener('input',()=>{const url=safeAvatarUrl(avatarUrlInput.value);avatarPreview.innerHTML=url?`<img src="${escapeHtml(url)}" alt="" referrerpolicy="no-referrer">`:escapeHtml((playerNameInput.value.trim().charAt(0)||'G').toUpperCase());});
+
+function syncPlayerUI() {
+  const name = state.playerName || 'Guest';
+  profileNameLabel.textContent = name;
+  profileAvatar.innerHTML = state.avatar ? `<img src="${escapeHtml(state.avatar)}" alt="" referrerpolicy="no-referrer">` : escapeHtml(name.charAt(0).toUpperCase() || 'G');
+}
+
+function openPlayerModal() {
+  playerNameInput.value = state.playerName || 'Guest';
+  avatarUrlInput.value = state.avatar || '';
+  avatarPreview.innerHTML = state.avatar ? `<img src="${escapeHtml(state.avatar)}" alt="" referrerpolicy="no-referrer">` : escapeHtml((state.playerName || 'Guest').charAt(0).toUpperCase());
+  updateNotifyUI();
+  playerModal.classList.add('open');
+  playerModal.setAttribute('aria-hidden', 'false');
+  setTimeout(() => playerNameInput.focus(), 10);
+}
+
+function closePlayerModal() {
+  playerModal.classList.remove('open');
+  playerModal.setAttribute('aria-hidden', 'true');
+}
+
+function applyPlayerName(newName) {
+  const cleaned = String(newName || '').trim().slice(0, 16) || 'Guest';
+  state.playerName = cleaned;
+  state.avatar = safeAvatarUrl(avatarUrlInput.value);
+  saveState(state);
+  syncPlayerUI();
+  updateLaunchLink();
+  syncPresence();
+  if (currentUser && currentProfile) { currentProfile.avatar_url = state.avatar; sb.from('chat_profiles').update({ avatar_url: state.avatar }).eq('user_id', currentUser.id); }
+  closePlayerModal();
+}
+
+function switchView(viewName) {
+  homeView.style.display = viewName === 'home' ? 'flex' : 'none';
+  modsView.classList.toggle('active', viewName === 'mods');
+  chatView.classList.toggle('active', viewName === 'chat');
+  navHome.classList.toggle('active', viewName === 'home');
+  navMods.classList.toggle('active', viewName === 'mods');
+  navChat.classList.toggle('active', viewName === 'chat');
+  if (viewName === 'chat') {
+    syncPresence();
+    renderChatFeed();
+  }
+}
+
+function updateLaunchLink() {
+  const lite = Boolean(state.enabled.fps);
+  const selected = versions[selectedVersion];
+  launch.href = selected.file + (lite ? '?mode=lite' : '');
+  const count = state.enabled.fps ? 1 : 0;
+  sidebarModBadge.textContent = String(count);
+  heroModCount.textContent = `${count}個有効`;
+}
+
+function openModModal(mod) {
+  modalTitle.textContent = `${mod.name} の設定`;
+  let html = '';
+
+  if (mod.id === 'fps') {
+    html = `<div class="modal-row"><span>軽量起動</span><span>Eagler本体のHTMLを変更せず、対応済みの軽量表示モードで起動します。</span></div>`;
+  } else if (mod.id === 'keystrokes') {
+    html = `<div class="modal-row"><span>表示位置</span><select id="opt-ksPos"><option value="top-left" ${state.options.ksPos === 'top-left' ? 'selected' : ''}>左上</option><option value="bottom-left" ${state.options.ksPos === 'bottom-left' ? 'selected' : ''}>左下</option><option value="top-right" ${state.options.ksPos === 'top-right' ? 'selected' : ''}>右上</option></select></div>`;
+  } else if (mod.id === 'fullbright') {
+    html = `<div class="modal-row"><span>明るさ</span><span><input type="range" id="opt-fbGamma" min="100" max="300" step="25" value="${state.options.fbGamma}"> <strong id="opt-fbGamma-val">${state.options.fbGamma}%</strong></span></div>`;
+  } else if (mod.id === 'zoom') {
+    html = `<div class="modal-row"><span>倍率</span><span><input type="range" id="opt-zoomMag" min="2" max="8" step="1" value="${state.options.zoomMag}"> <strong id="opt-zoomMag-val">${state.options.zoomMag}x</strong></span></div>`;
+  } else {
+    html = `<div class="modal-row"><span>${mod.sub}</span><span>有効時に自動適用</span></div>`;
+  }
+
+  modalBody.innerHTML = html;
+  modModal.classList.add('open');
+  modModal.setAttribute('aria-hidden', 'false');
+
+  const fpsEl = modalBody.querySelector('#opt-fpsLevel');
+  const ksEl = modalBody.querySelector('#opt-ksPos');
+  const fbEl = modalBody.querySelector('#opt-fbGamma');
+  const zoomEl = modalBody.querySelector('#opt-zoomMag');
+
+  if (fpsEl) fpsEl.addEventListener('change', () => { state.options.fpsLevel = fpsEl.value; saveState(state); updateLaunchLink(); });
+  if (ksEl) ksEl.addEventListener('change', () => { state.options.ksPos = ksEl.value; saveState(state); updateLaunchLink(); });
+  if (fbEl) fbEl.addEventListener('input', () => {
+    state.options.fbGamma = fbEl.value;
+    modalBody.querySelector('#opt-fbGamma-val').textContent = `${fbEl.value}%`;
+    saveState(state);
+    updateLaunchLink();
+  });
+  if (zoomEl) zoomEl.addEventListener('input', () => {
+    state.options.zoomMag = zoomEl.value;
+    modalBody.querySelector('#opt-zoomMag-val').textContent = `${zoomEl.value}x`;
+    saveState(state);
+    updateLaunchLink();
+  });
+}
+
+function closeModModal() {
+  modModal.classList.remove('open');
+  modModal.setAttribute('aria-hidden', 'true');
+}
+
+function renderModGrid() {
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = modCatalog.filter(m => {
+    const catOk = activeCat === 'all' || m.cat === activeCat;
+    const qOk = !q || m.name.toLowerCase().includes(q) || m.sub.toLowerCase().includes(q);
+    return catOk && qOk;
+  });
+
+  modGrid.innerHTML = filtered.map(m => {
+    const isOn = Boolean(state.enabled[m.id]);
+    return `
+      <div class="mod-tile ${isOn ? 'enabled' : ''}" data-id="${m.id}" role="button" tabindex="0" aria-pressed="${isOn}">
+        <div class="mod-tile-body">
+          <button type="button" class="mod-tile-gear" data-gear="${m.id}" title="${m.name}の詳細設定" aria-label="${m.name}の詳細設定">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <div class="mod-tile-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${m.icon}</svg>
+          </div>
+          <div class="mod-tile-sub">${m.sub}</div>
+        </div>
+        <div class="mod-tile-footer">${m.name}</div>
+      </div>
+    `;
+  }).join('');
+
+  modGrid.querySelectorAll('.mod-tile').forEach(tile => {
+    const id = tile.dataset.id;
+    const toggle = () => {
+      state.enabled[id] = !state.enabled[id];
+      saveState(state);
+      updateLaunchLink();
+      renderModGrid();
+    };
+    tile.addEventListener('click', toggle);
+    tile.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggle();
+      }
+    });
+  });
+
+  modGrid.querySelectorAll('.mod-tile-gear').forEach(gear => {
+    gear.addEventListener('click', e => {
+      e.stopPropagation();
+      const mod = modCatalog.find(item => item.id === gear.dataset.gear);
+      if (mod) openModModal(mod);
+    });
+  });
+}
+
+profileBtn.addEventListener('click', openPlayerModal);
+playerModalClose.addEventListener('click', closePlayerModal);
+playerModal.addEventListener('click', e => {
+  if (e.target === playerModal) closePlayerModal();
+});
+playerSaveBtn.addEventListener('click', () => applyPlayerName(playerNameInput.value));
+playerResetBtn.addEventListener('click', () => applyPlayerName('Guest'));
+playerNameInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    applyPlayerName(playerNameInput.value);
+  }
+});
+
+navHome.addEventListener('click', () => switchView('home'));
+navMods.addEventListener('click', () => switchView('mods'));
+navChat.addEventListener('click', () => switchView('chat'));
+openModsHero.addEventListener('click', () => switchView('mods'));
+openChatHero.addEventListener('click', () => switchView('chat'));
+modsBackBtn.addEventListener('click', () => switchView('home'));
+chatBackBtn.addEventListener('click', () => switchView('home'));
+
+catChips.forEach(chip => {
+  chip.addEventListener('click', () => {
+    activeCat = chip.dataset.cat;
+    catChips.forEach(c => c.classList.toggle('active', c === chip));
+    renderModGrid();
+  });
+});
+
+modSearch.addEventListener('input', () => {
+  searchQuery = modSearch.value;
+  renderModGrid();
+});
+
+modalClose.addEventListener('click', closeModModal);
+modalDone.addEventListener('click', closeModModal);
+modModal.addEventListener('click', e => {
+  if (e.target === modModal) closeModModal();
+});
+
+syncPlayerUI();
+updateNotifyUI();
+refreshMentionChoices();
+updateLaunchLink();
+renderModGrid();
+if (sb) sb.auth.getSession().then(async ({ data }) => { if (data.session) { currentUser = data.session.user; const { data: profile } = await sb.from('chat_profiles').select('username,avatar_url').eq('user_id', currentUser.id).single(); if (profile) { currentProfile = profile; state.playerName = profile.username; state.avatar = safeAvatarUrl(profile.avatar_url); saveState(state); syncPlayerUI(); await enterGlobalChat(); } } });
+setInterval(() => { if (chatChannel && currentUser) syncPresence(); }, 3000);
+buttons.forEach(button => button.addEventListener('click', () => {
+  const version = button.dataset.version;
+  const selected = versions[version];
+  document.querySelector('.screen').dataset.version = version;
+  title.textContent = version;
+  description.textContent = selected.title;
+  launchText.textContent = `${version} をプレイ`;
+  selectedVersion = version;
+  updateLaunchLink();
+  buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+}));
+</script>
+</body>
+</html>
